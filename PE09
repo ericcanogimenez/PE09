@@ -1,0 +1,238 @@
+import random
+
+class Personatge:
+    def __init__(self, fuerza, destreza, constitucion, inteligencia, saviesa, carisma, nombre, edad):
+        self._fuerza = max(5, min(20, fuerza))
+        self._destreza = max(5, min(20, destreza))
+        self._constitucion = max(5, min(20, constitucion))
+        self._inteligencia = max(5, min(20, inteligencia))
+        self._saviesa = max(5, min(20, saviesa))
+        self._carisma = max(5, min(20, carisma))
+
+        self.nombre = nombre
+        self.edad = edad
+
+        self._salud_max = self._constitucion * 50
+        self._salud = self._salud_max
+        self._mana_max = self._inteligencia * 30
+        self._mana = self._mana_max
+
+        self.inventario = []
+        self.arma_equipada = None
+        self.nivel = 1
+
+    def get_fuerza(self): return self._fuerza
+    def set_fuerza(self, v): self._fuerza = v
+
+    def get_destreza(self): return self._destreza
+    def set_destreza(self, v): self._destreza = v
+
+    def get_constitucion(self): return self._constitucion
+    def set_constitucion(self, v): self._constitucion = v
+
+    def get_inteligencia(self): return self._inteligencia
+    def set_inteligencia(self, v): self._inteligencia = v
+
+    def get_salud(self): return self._salud
+    def set_salud(self, v): self._salud = max(0, min(self._salud_max, v))
+
+    def get_mana(self): return self._mana
+    def set_mana(self, v): self._mana = max(0, min(self._mana_max, v))
+
+    def equipar_arma(self, arma):
+        if arma.tipo == "Magica" and self._inteligencia < 10:
+            print(f"[{self.nombre}] no tienes suficiente inteligencia")
+            return False
+        self.arma_equipada = arma
+        print(f"{self.nombre} equipa {arma.nombre}")
+        return True
+
+    def atacar(self):
+        if self.arma_equipada is None or self.arma_equipada.tipo == "Fisica":
+            d = self.arma_equipada.daño if self.arma_equipada else 0
+            return self._fuerza * (1 + d / 100)
+        else:
+            return self.arma_equipada.daño * self._inteligencia / 100
+
+    def regenerar_vida(self):
+        self.set_salud(self._salud + self._constitucion * 3)
+
+    def regenerar_mana(self):
+        self.set_mana(self._mana + self._inteligencia * 2)
+
+    def esquivar(self):
+        prob = (self._destreza - 5) * 3.33
+        if random.uniform(1, 100) <= prob:
+            print(f"{self.nombre} esquiva el ataque")
+            return True
+        return False
+
+    def defenderse(self, daño):
+        print(f"{self.nombre} intenta defenderse")
+        return daño / 2
+
+    def subir_nivel(self):
+        self.nivel += 1
+        print(f"{self.nombre} sube a nivel {self.nivel}")
+
+class Huma(Personatge):
+    def __init__(self, f, d, c, i, s, ca, nombre, edad):
+        super().__init__(f+1, d+1, c+1, i+1, s+1, ca+1, nombre, edad)
+
+class Elf(Personatge):
+    def __init__(self, f, d, c, i, s, ca, nombre, edad):
+        super().__init__(f, d+2, c, i+2, s, ca, nombre, edad)
+
+    def regenerar_mana(self):
+        self.set_mana(self._mana + self._inteligencia * 3)
+
+class Orc(Personatge):
+    def __init__(self, f, d, c, i, s, ca, nombre, edad):
+        super().__init__(f+3, d, c+1, i, s, ca, nombre, edad)
+
+    def equipar_arma(self, arma):
+        if arma.tipo == "Magica":
+            print(f"{self.nombre} no puede usar magia")
+            return False
+        return super().equipar_arma(arma)
+
+    def atacar(self):
+        return super().atacar() * 1.10
+
+class Nan(Personatge):
+    def __init__(self, f, d, c, i, s, ca, nombre, edad):
+        super().__init__(f, d-1, c+4, i, s, ca, nombre, edad)
+
+    def defenderse(self, daño):
+        print(f"{self.nombre} aguanta bien el golpe")
+        return (daño / 2) * 0.75
+
+    def regenerar_vida(self):
+        self.set_salud(self._salud + self._constitucion * 4)
+
+class Arma:
+    def __init__(self, nombre, tipo, daño):
+        self.nombre = nombre
+        self.tipo = tipo
+        self.daño = daño
+
+class Joc:
+    def __init__(self):
+        self.personajes = []
+
+    def repartir_puntos_auto(self):
+        puntos = 60 - 30
+        stats = [5,5,5,5,5,5]
+        for _ in range(puntos):
+            i = random.randint(0,5)
+            if stats[i] < 20:
+                stats[i] += 1
+        return stats
+
+    def crear_personaje(self):
+        print("\ncrear personaje")
+        nombre = input("nombre: ")
+        edad = int(input("edad: "))
+
+        print("elige raza 1 huma 2 elf 3 orc 4 nan")
+        r = input("opcion: ")
+
+        auto = input("auto? s/n: ").lower()
+        if auto == "s":
+            stats = self.repartir_puntos_auto()
+        else:
+            f = int(input("fuerza: "))
+            d = int(input("destreza: "))
+            c = int(input("constitucion: "))
+            i = int(input("inteligencia: "))
+            s = int(input("saviesa: "))
+            ca = int(input("carisma: "))
+            stats = [f,d,c,i,s,ca]
+
+        if r == "1": pj = Huma(*stats, nombre, edad)
+        elif r == "2": pj = Elf(*stats, nombre, edad)
+        elif r == "3": pj = Orc(*stats, nombre, edad)
+        else: pj = Nan(*stats, nombre, edad)
+
+        pj.inventario.append(Arma("espada", "Fisica", 20))
+        pj.inventario.append(Arma("baston", "Magica", 25))
+
+        return pj
+
+    def combate_1vs1(self):
+        if len(self.personajes) < 2:
+            print("faltan personajes")
+            return
+
+        for i,p in enumerate(self.personajes):
+            print(i, p.nombre)
+
+        i1 = int(input("jugador1: "))
+        i2 = int(input("jugador2: "))
+
+        if i1 == i2:
+            print("no puedes elegir el mismo")
+            return
+
+        p1 = self.personajes[i1]
+        p2 = self.personajes[i2]
+
+        turno = p1
+        otro = p2
+        defensa = False
+
+        print(f"empieza combate {p1.nombre} vs {p2.nombre}")
+
+        while p1.get_salud() > 0 and p2.get_salud() > 0:
+            print(f"turno de {turno.nombre} vida {turno.get_salud()}")
+
+            if input("cambiar arma? s/n: ") == "s":
+                for i,a in enumerate(turno.inventario):
+                    print(i, a.nombre)
+                idx = int(input("elige: "))
+                turno.equipar_arma(turno.inventario[idx])
+
+            acc = input("1 atacar 2 defender: ")
+
+            if acc == "1":
+                daño = turno.atacar()
+                if defensa:
+                    daño = otro.defenderse(daño)
+                    defensa = False
+
+                if not otro.esquivar():
+                    otro.set_salud(otro.get_salud() - daño)
+                    print(f"{turno.nombre} hace {daño:.1f}")
+            else:
+                defensa = True
+                print(f"{turno.nombre} se prepara")
+
+            turno.regenerar_vida()
+            turno.regenerar_mana()
+
+            turno, otro = otro, turno
+
+        ganador = p1 if p1.get_salud() > 0 else p2
+        print(f"gana {ganador.nombre}")
+        ganador.subir_nivel()
+
+    def menu(self):
+        while True:
+            print("\nmenu")
+            print("1 crear")
+            print("2 combate")
+            print("3 salir")
+            op = input("elige: ")
+
+            if op == "1":
+                pj = self.crear_personaje()
+                self.personajes.append(pj)
+                print(f"{pj.nombre} creado")
+            elif op == "2":
+                self.combate_1vs1()
+            elif op == "3":
+                break
+
+if __name__ == "__main__":
+    game = Joc()
+    game.menu()
